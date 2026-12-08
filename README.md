@@ -23,3 +23,47 @@ Create a virtual environment and install the dependencies:
     python -m venv .venv
     pip install -r requirements.txt -r requirements-dev.txt
     pre-commit install
+
+    ## T2 - Bank Module Bug Fixes
+
+### BUG-1: Recursive Balance Property
+- Cause: The balance property was calling itself repeatedly.
+- Fix: Used the protected attribute `_balance` to store the balance.
+
+### BUG-2: Missing Self Argument
+- Cause: The `add_interest()` method did not include `self`.
+- Fix: Added `self` as the first parameter.
+
+### BUG-3: Missing Parent Constructor
+- Cause: SavingsAccount did not initialize the parent class.
+- Fix: Added `super().__init__(owner, balance)`.
+
+### BUG-4: Shared Transaction History
+- Cause: History was a class attribute shared by all accounts.
+- Fix: Created an instance attribute `_history` for each account.
+  Added a read-only property that returns a copy.
+
+### BUG-5: Incorrect Account Counter
+- Cause: Using `self.accounts_opened` created an instance counter
+  instead of updating the shared class counter.
+- Fix: Used `Account.accounts_opened` to count all accounts.
+
+### BUG-6: Decimal Interest
+- Cause: Float calculations produced fractional balance values.
+- Fix: Used Decimal and ROUND_HALF_UP to calculate interest
+  and store whole rupees as integers.
+
+### BUG-7: Insufficient Funds
+- Cause: Withdrawal exceeded the available account balance.
+- Fix: Created InsufficientFundsError and handled it in main()
+  without changing the balance or transaction history.
+
+### Debugging Evidence
+
+![VS Code Debugger](debug.png)
+
+### Commit Note
+
+BUG-1 and BUG-2 were fixed in a combined commit because
+the missing self argument prevented the quality checks
+from passing after BUG-1 alone.
