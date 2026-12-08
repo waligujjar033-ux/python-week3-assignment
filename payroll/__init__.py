@@ -7,6 +7,8 @@ from .employees import (
     SalariedEmployee,
 )
 
+from .interns import Intern as Intern
+
 __all__ = [
     "CommissionEmployee",
     "HourlyEmployee",
