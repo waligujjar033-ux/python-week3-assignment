@@ -67,3 +67,31 @@ Create a virtual environment and install the dependencies:
 BUG-1 and BUG-2 were fixed in a combined commit because
 the missing self argument prevented the quality checks
 from passing after BUG-1 alone.
+
+## T3 - Payroll System
+
+### How to Run
+
+- `python -m payroll`
+- `python -m payroll --mro`
+
+### SOLID Principles
+
+#### 1. Open/Closed Principle (OCP)
+
+The employee registry in from_dict() allows new employee
+types to be added without changing existing classes.
+The Intern class was added in a separate commit without
+modifying the existing payroll logic.
+
+#### 2. Liskov Substitution Principle (LSP)
+
+The report uses the Employee interface without checking
+individual employee types. Every employee subclass can
+be used in place of the base Employee class.
+
+#### 3. Single Responsibility Principle (SRP)
+
+The loader reads and validates employee data, while the
+report formats payroll information. Each module has
+its own separate responsibility.
