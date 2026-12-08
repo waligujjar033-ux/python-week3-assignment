@@ -12,7 +12,7 @@ class Account:
         self.owner = owner
         self.balance = balance
         self._history: list[tuple[str, int | float]] = []
-        self.accounts_opened += 1
+        Account.accounts_opened += 1
 
     @property
     def balance(self) -> int | float:
