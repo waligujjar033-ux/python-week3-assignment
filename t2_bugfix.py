@@ -6,12 +6,12 @@ class Account:
 
     bank_name = "Sprint Bank"
     accounts_opened = 0
-    history: list[tuple[str, int | float]] = []
 
     def __init__(self, owner: str, balance: int = 0) -> None:
         """Initialize a bank account."""
         self.owner = owner
         self.balance = balance
+        self._history: list[tuple[str, int | float]] = []
         self.accounts_opened += 1
 
     @property
@@ -26,15 +26,20 @@ class Account:
             raise ValueError("balance cannot be negative")
         self._balance = value
 
+    @property
+    def history(self) -> list[tuple[str, int | float]]:
+        """Return a copy of the account transaction history."""
+        return self._history.copy()
+
     def deposit(self, amount: int | float) -> None:
         """Deposit money into the account."""
         self.balance += amount
-        self.history.append(("deposit", amount))
+        self._history.append(("deposit", amount))
 
     def withdraw(self, amount: int | float) -> None:
         """Withdraw money from the account."""
         self.balance -= amount
-        self.history.append(("withdraw", amount))
+        self._history.append(("withdraw", amount))
 
     def __str__(self) -> str:
         """Return a formatted account description."""
