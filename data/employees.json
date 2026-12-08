@@ -1,0 +1,16 @@
+[
+    {"type": "salaried", "id": "E101", "name": "Ayesha Khan",
+     "salary": 180000},
+    {"type": "manager", "id": "E102", "name": "Bilal Ahmed",
+     "salary": 250000, "reports": 4},
+    {"type": "hourly", "id": "E103", "name": "Hassan Raza",
+     "rate": 900, "hours": 172},
+    {"type": "hourly", "id": "E104", "name": "Zara Malik",
+     "rate": 1100, "hours": 120},
+    {"type": "commission", "id": "E105", "name": "Usman Tariq",
+     "base": 60000, "sales": 1250000, "commission_pct": 4},
+    {"type": "intern", "id": "E106", "name": "Sara Iqbal",
+     "stipend": 35000},
+    {"type": "hourly", "id": "E107", "name": "Kamran Shah",
+     "rate": -500, "hours": 100}
+]
