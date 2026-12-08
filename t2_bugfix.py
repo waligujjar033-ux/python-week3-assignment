@@ -2,6 +2,10 @@
 from decimal import Decimal, ROUND_HALF_UP
 
 
+class InsufficientFundsError(Exception):
+    """Raised when an account has insufficient funds."""
+
+
 class Account:
     """Represent a bank account."""
 
@@ -38,7 +42,13 @@ class Account:
         self._history.append(("deposit", amount))
 
     def withdraw(self, amount: int) -> None:
-        """Withdraw money from the account."""
+        """Withdraw money if sufficient funds are available."""
+        if amount > self.balance:
+            raise InsufficientFundsError(
+                f"{self.owner} has only Rs {self.balance:,}; "
+                f"cannot withdraw Rs {amount:,}."
+            )
+
         self.balance -= amount
         self._history.append(("withdraw", amount))
 
@@ -78,7 +88,11 @@ def main() -> None:
     print("Ali history:", ali.history)
     print("Sara history:", sara.history)
     print("Accounts opened:", Account.accounts_opened)
-    ali.withdraw(10000)
+    try:
+        ali.withdraw(10000)
+    except InsufficientFundsError as error:
+        print(f"Error: {error}")
+
     print(ali)
 
 
