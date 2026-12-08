@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+logs/
+library.json
+library.json.bak
+data/big.log
+report.txt
