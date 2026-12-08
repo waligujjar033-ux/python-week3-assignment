@@ -46,6 +46,7 @@ class SavingsAccount(Account):
 
     def __init__(self, owner: str, balance: int = 0, rate: float = 0.05) -> None:
         """Initialize a savings account."""
+        super().__init__(owner, balance)
         self.rate = rate
 
     def add_interest(self) -> None:
