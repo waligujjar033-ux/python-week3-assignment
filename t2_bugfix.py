@@ -1,4 +1,5 @@
 # t2_bugfix.py — legacy bank module
+from decimal import Decimal, ROUND_HALF_UP
 
 
 class Account:
@@ -11,32 +12,32 @@ class Account:
         """Initialize a bank account."""
         self.owner = owner
         self.balance = balance
-        self._history: list[tuple[str, int | float]] = []
+        self._history: list[tuple[str, int]] = []
         Account.accounts_opened += 1
 
     @property
-    def balance(self) -> int | float:
+    def balance(self) -> int:
         """Return the current balance."""
         return self._balance
 
     @balance.setter
-    def balance(self, value: int | float) -> None:
+    def balance(self, value: int) -> None:
         """Validate and store the balance."""
         if value < 0:
             raise ValueError("balance cannot be negative")
         self._balance = value
 
     @property
-    def history(self) -> list[tuple[str, int | float]]:
+    def history(self) -> list[tuple[str, int]]:
         """Return a copy of the account transaction history."""
         return self._history.copy()
 
-    def deposit(self, amount: int | float) -> None:
+    def deposit(self, amount: int) -> None:
         """Deposit money into the account."""
         self.balance += amount
         self._history.append(("deposit", amount))
 
-    def withdraw(self, amount: int | float) -> None:
+    def withdraw(self, amount: int) -> None:
         """Withdraw money from the account."""
         self.balance -= amount
         self._history.append(("withdraw", amount))
@@ -49,14 +50,21 @@ class Account:
 class SavingsAccount(Account):
     """Represent a savings account."""
 
-    def __init__(self, owner: str, balance: int = 0, rate: float = 0.05) -> None:
+    def __init__(
+        self,
+        owner: str,
+        balance: int = 0,
+        rate: Decimal = Decimal("0.05"),
+    ) -> None:
         """Initialize a savings account."""
         super().__init__(owner, balance)
         self.rate = rate
 
     def add_interest(self) -> None:
-        """Add interest to the account."""
-        self.deposit(self.balance * self.rate)
+        """Calculate and deposit rounded interest."""
+        interest = Decimal(self.balance) * self.rate
+        rounded = interest.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        self.deposit(int(rounded))
 
 
 def main() -> None:
