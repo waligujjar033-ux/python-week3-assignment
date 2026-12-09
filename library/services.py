@@ -3,12 +3,15 @@
 import logging
 from collections import deque
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 
 from .errors import (
     BookNotFoundError,
-    MemberNotFoundError,
+    BorrowLimitError,
+    LibraryError,
     LoanNotFoundError,
+    MemberNotFoundError,
+    OverdueError,
 )
 from .models import Book, Member, Loan
 from .storage import Storage, LibraryState
@@ -196,3 +199,70 @@ class Library:
         held = len(self._holds.get(book.book_id, []))
 
         return max(0, book.copies - borrowed - held)
+
+    def _next_loan_id(self) -> str:
+        """Generate a unique loan ID."""
+
+        number = 1
+
+        while f"L{number}" in self._loans:
+            number += 1
+
+        return f"L{number}"
+
+    def borrow(self, member_id: str, book_id: str) -> Loan:
+        """Borrow an available book for an eligible member."""
+
+        member = self.get_member(member_id)
+        book = self.get_book(book_id)
+
+        today = self.today
+        active = self.member_loans(member.member_id)
+
+        if any(loan.is_overdue(today) for loan in active):
+            raise OverdueError(f"{member.name} has overdue books.")
+
+        if len(active) >= 3:
+            raise BorrowLimitError(
+                f"{member.name} has reached the borrowing limit of 3."
+            )
+
+        held_members = self._holds.get(book.book_id, [])
+        has_hold = member.member_id in held_members
+
+        if not has_hold and self.available_copies(book.book_id) == 0:
+            raise LibraryError(f"No available copies of {book.title}.")
+
+        loan = Loan(
+            loan_id=self._next_loan_id(),
+            member_id=member.member_id,
+            book_id=book.book_id,
+            borrowed_date=today,
+            due_date=today + timedelta(days=14),
+        )
+
+        self._loans[loan.loan_id] = loan
+
+        if has_hold:
+            held_members.remove(member.member_id)
+
+        try:
+            self._save()
+
+        except LibraryError:
+            del self._loans[loan.loan_id]
+
+            if has_hold:
+                held_members.append(member.member_id)
+
+            raise
+
+        self._logger.info(
+            "Borrow: %s borrowed %s (%s), due %s",
+            member.name,
+            book.title,
+            loan.loan_id,
+            loan.due_date,
+        )
+
+        return loan
