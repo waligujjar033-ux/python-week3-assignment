@@ -95,3 +95,68 @@ be used in place of the base Employee class.
 The loader reads and validates employee data, while the
 report formats payroll information. Each module has
 its own separate responsibility.
+
+## T4 - Playlist and Matrix with Magic Methods
+
+### Part A: Playlist System
+
+The playlist system demonstrates abstract classes, frozen
+dataclasses, magic methods, and operator overloading.
+
+Features:
+- Abstract Track class
+- Immutable Song and Podcast classes
+- Playlist creation and track management
+- Duplicate track prevention
+- Playlist merging, indexing, and slicing
+- Track membership and playlist equality
+- Song sorting by artist and title
+- Total duration calculation
+- Error handling
+- 20 assertion test cases
+
+Run the demonstration:
+
+```bash
+python t4_playlist.py
+```
+
+Run the tests:
+
+```bash
+python t4_playlist.py --test
+```
+
+### Part B: Matrix System
+
+The Matrix class demonstrates mathematical operations
+using Python magic methods.
+
+Features:
+- Matrix addition and subtraction
+- Matrix and scalar multiplication
+- Reverse scalar multiplication
+- Row and tuple indexing
+- Matrix equality and shape property
+- Matrix transpose and identity matrix
+- Independent copying of input data
+- Aligned matrix representation
+- Shape mismatch and ragged row validation
+- 20 assertion test cases
+
+Run the demonstration:
+
+```bash
+python t4_matrix.py
+```
+
+Run the tests:
+
+```bash
+python t4_matrix.py --test
+```
+
+### Testing and Code Quality
+
+Both systems passed their assertion tests, Ruff linting,
+Black formatting, and Mypy strict type checking.
