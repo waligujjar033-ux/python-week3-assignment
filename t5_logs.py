@@ -3,6 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 from types import TracebackType
 from typing import TextIO
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+from datetime import datetime
 
 
 class LogReader:
@@ -54,3 +57,55 @@ class LogReader:
         self._line_number += 1
 
         return self._line_number, line.rstrip("\n")
+
+
+@dataclass(frozen=True)
+class LogRecord:
+    """Represent a valid log record."""
+
+    time: datetime
+    level: str
+    module: str
+    message: str
+
+
+def parse(
+    lines: Iterable[tuple[int, str]],
+    bad_lines: list[int],
+) -> Iterator[LogRecord]:
+    """Parse log lines and skip malformed records."""
+
+    for line_number, line in lines:
+        try:
+            parts = line.split(maxsplit=4)
+
+            if len(parts) != 5:
+                raise ValueError("Invalid log format.")
+
+            date, time, level, module, message = parts
+
+            timestamp = datetime.strptime(
+                f"{date} {time}",
+                "%Y-%m-%d %H:%M:%S",
+            )
+
+            if level not in ("INFO", "WARNING", "ERROR"):
+                raise ValueError("Invalid log level.")
+
+            if not module.startswith("[") or not module.endswith("]"):
+                raise ValueError("Invalid module format.")
+
+            module = module[1:-1]
+
+            if not module or not message.strip():
+                raise ValueError("Missing module or message.")
+
+            yield LogRecord(
+                time=timestamp,
+                level=level,
+                module=module,
+                message=message,
+            )
+
+        except ValueError:
+            bad_lines.append(line_number)
