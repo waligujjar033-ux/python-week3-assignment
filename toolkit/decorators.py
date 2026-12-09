@@ -4,8 +4,7 @@ import logging
 import time
 from collections.abc import Callable
 from functools import wraps
-from typing import TypeVar
-
+from typing import Generic, TypeVar
 
 T = TypeVar("T")
 
@@ -118,3 +117,33 @@ def log_calls(
         return wrapper
 
     return decorator
+
+
+class count_calls(Generic[T]):
+    """Count how many times a decorated function is called."""
+
+    def __init__(self, func: Callable[..., T]) -> None:
+        """Initialize the function and call counter."""
+
+        self._func = func
+        self._calls = 0
+
+        self.__name__ = func.__name__
+        self.__doc__ = func.__doc__
+
+    @property
+    def calls(self) -> int:
+        """Return the total number of function calls."""
+
+        return self._calls
+
+    def __call__(
+        self,
+        *args: object,
+        **kwargs: object,
+    ) -> T:
+        """Count the call and execute the original function."""
+
+        self._calls += 1
+
+        return self._func(*args, **kwargs)
