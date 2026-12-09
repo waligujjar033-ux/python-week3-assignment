@@ -5,6 +5,7 @@ from collections import deque
 from collections.abc import Callable
 from datetime import date, timedelta
 from .fines import fine_policy_for
+from typing import TypedDict
 
 from .errors import (
     BookNotFoundError,
@@ -16,6 +17,17 @@ from .errors import (
 )
 from .models import Book, Member, Loan
 from .storage import Storage, LibraryState
+
+
+class OverdueRecord(TypedDict):
+    """Represent an overdue loan report entry."""
+
+    member_id: str
+    member_name: str
+    book_title: str
+    due_date: date
+    days_late: int
+    fine: int
 
 
 class Library:
@@ -431,3 +443,47 @@ class Library:
             for book in self._books.values()
             if query in book.title.lower() or query in book.author.lower()
         ]
+
+    def overdue_report(self) -> list[OverdueRecord]:
+        """Return all overdue loans and their current fines."""
+
+        today = self.today
+        records: list[OverdueRecord] = []
+
+        for loan in self.active_loans:
+
+            if not loan.is_overdue(today):
+                continue
+
+            member = self.get_member(loan.member_id)
+            book = self.get_book(loan.book_id)
+
+            days_late = loan.days_late(today)
+
+            policy = fine_policy_for(member.membership)
+
+            fine = policy.fine_for(days_late)
+
+            records.append(
+                {
+                    "member_id": member.member_id,
+                    "member_name": member.name,
+                    "book_title": book.title,
+                    "due_date": loan.due_date,
+                    "days_late": days_late,
+                    "fine": fine,
+                }
+            )
+
+        return records
+
+    def overdue_summary(self) -> tuple[int, int]:
+        """Return overdue member count and total current fines."""
+
+        records = self.overdue_report()
+
+        member_count = len({record["member_id"] for record in records})
+
+        total_fine = sum(record["fine"] for record in records)
+
+        return member_count, total_fine
