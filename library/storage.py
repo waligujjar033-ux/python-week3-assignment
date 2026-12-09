@@ -9,6 +9,7 @@ from toolkit.context import atomic_write
 
 from .errors import StorageError
 from .models import Membership
+from copy import deepcopy
 
 
 class BookData(TypedDict):
@@ -266,3 +267,28 @@ class JsonStorage:
             self._logger.error("Failed to save library data: %s", exc)
 
             raise StorageError("Could not save library data.") from exc
+
+
+class InMemoryStorage:
+    """Store library data in memory for testing."""
+
+    def __init__(
+        self,
+        state: LibraryState | None = None,
+    ) -> None:
+        """Initialize storage with supplied or starter data."""
+
+        if state is None:
+            self._state = starter_data()
+        else:
+            self._state = deepcopy(state)
+
+    def load(self) -> LibraryState:
+        """Return a copy of the stored library state."""
+
+        return deepcopy(self._state)
+
+    def save(self, state: LibraryState) -> None:
+        """Save a copy of the library state in memory."""
+
+        self._state = deepcopy(state)
