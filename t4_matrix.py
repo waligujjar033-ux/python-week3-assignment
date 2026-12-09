@@ -1,4 +1,7 @@
 from __future__ import annotations
+from __future__ import annotations
+
+import argparse
 
 
 class Matrix:
@@ -191,9 +194,114 @@ def demo() -> None:
         print(f"Error: {error}")
 
 
+def run_tests() -> None:
+    """Test matrix functionality using assertions."""
+
+    a = Matrix([[1, 2], [3, 4]])
+    b = Matrix([[5, 6], [7, 8]])
+    c = Matrix([[1, 2, 3], [4, 5, 6]])
+    d = Matrix([[7, 8], [9, 10], [11, 12]])
+
+    # Test 1: Matrix shape
+    assert a.shape == (2, 2)
+
+    # Test 2: Rectangular matrix shape
+    assert c.shape == (2, 3)
+
+    # Test 3: Matrix addition
+    assert a + b == Matrix([[6, 8], [10, 12]])
+
+    # Test 4: Matrix subtraction
+    assert a - b == Matrix([[-4, -4], [-4, -4]])
+
+    # Test 5: Matrix multiplication
+    assert a * b == Matrix([[19, 22], [43, 50]])
+
+    # Test 6: Rectangular matrix multiplication
+    assert c * d == Matrix([[58, 64], [139, 154]])
+
+    # Test 7: Scalar multiplication
+    assert a * 3 == Matrix([[3, 6], [9, 12]])
+
+    # Test 8: Reverse scalar multiplication
+    assert 3 * a == Matrix([[3, 6], [9, 12]])
+
+    # Test 9: Float multiplication
+    assert a * 0.5 == Matrix([[0.5, 1], [1.5, 2]])
+
+    # Test 10: Row indexing
+    row = a[1]
+    assert isinstance(row, list)
+    assert row[0] == 3
+
+    # Test 11: Tuple indexing
+    assert a[1, 0] == 3
+
+    # Test 12: Matrix equality
+    assert a == Matrix([[1, 2], [3, 4]])
+
+    # Test 13: Matrix inequality
+    assert a != b
+
+    # Test 14: Transpose
+    assert c.transpose() == Matrix([[1, 4], [2, 5], [3, 6]])
+
+    # Test 15: Identity matrix
+    assert Matrix.identity(2) == Matrix([[1, 0], [0, 1]])
+
+    # Test 16: Identity multiplication
+    assert a * Matrix.identity(2) == a
+
+    # Test 17: Independent copy
+    original: list[list[int | float]] = [[1, 2], [3, 4]]
+    copied = Matrix(original)
+    original[0][0] = 99
+    assert copied[0, 0] == 1
+
+    # Test 18: Invalid addition
+    try:
+        a + c
+    except ValueError:
+        pass
+    else:
+        assert False, "Invalid addition was accepted."
+
+    # Test 19: Invalid multiplication
+    try:
+        c * a
+    except ValueError:
+        pass
+    else:
+        assert False, "Invalid multiplication was accepted."
+
+    # Test 20: Ragged matrix
+    try:
+        Matrix([[1, 2], [3]])
+    except ValueError:
+        pass
+    else:
+        assert False, "Ragged matrix was accepted."
+
+    print("All tests passed.")
+
+
 def main() -> None:
-    """Run the matrix demonstration."""
-    demo()
+    """Run the matrix demonstration or assertion tests."""
+
+    parser = argparse.ArgumentParser(description="Matrix System")
+
+    parser.add_argument(
+        "--test",
+        action="store_true",
+        help="Run assertion tests",
+    )
+
+    args = parser.parse_args()
+
+    if args.test:
+        run_tests()
+    else:
+        demo()
 
 
 if __name__ == "__main__":
