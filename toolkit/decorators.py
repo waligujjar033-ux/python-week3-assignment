@@ -77,3 +77,44 @@ def retry(
         return wrapper
 
     return decorator
+
+
+def log_calls(
+    logger_name: str,
+) -> Callable[[Callable[..., T]], Callable[..., T]]:
+    """Log function calls, results and exceptions."""
+
+    def decorator(func: Callable[..., T]) -> Callable[..., T]:
+        """Add logging behavior to a function."""
+
+        logger = logging.getLogger(logger_name)
+
+        @wraps(func)
+        def wrapper(*args: object, **kwargs: object) -> T:
+            """Execute the function and log its activity."""
+
+            logger.info("Calling %s", func.__name__)
+
+            try:
+                result = func(*args, **kwargs)
+
+                logger.info(
+                    "%s completed successfully",
+                    func.__name__,
+                )
+
+                return result
+
+            except Exception as exc:
+                logger.error(
+                    "%s failed (%s: %s)",
+                    func.__name__,
+                    type(exc).__name__,
+                    exc,
+                )
+
+                raise
+
+        return wrapper
+
+    return decorator
