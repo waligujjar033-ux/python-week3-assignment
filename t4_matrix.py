@@ -83,3 +83,31 @@ class Matrix:
         ]
 
         return Matrix(result)
+
+    def __mul__(self, other: Matrix | int | float) -> Matrix:
+        """Multiply by another matrix or a scalar."""
+
+        if isinstance(other, (int, float)):
+            result = [[value * other for value in row] for row in self._rows]
+
+            return Matrix(result)
+
+        r1, c1 = self.shape
+        r2, c2 = other.shape
+
+        if c1 != r2:
+            raise ValueError(f"cannot multiply {r1}x{c1} by {r2}x{c2}.")
+
+        result = [
+            [
+                sum(self._rows[i][k] * other._rows[k][j] for k in range(c1))
+                for j in range(c2)
+            ]
+            for i in range(r1)
+        ]
+
+        return Matrix(result)
+
+    def __rmul__(self, other: int | float) -> Matrix:
+        """Support scalar multiplication from the left."""
+        return self * other
