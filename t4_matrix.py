@@ -47,3 +47,39 @@ class Matrix:
             lines.append(f"[ {values} ]")
 
         return "\n".join(lines)
+
+    def __add__(self, other: Matrix) -> Matrix:
+        """Add two matrices of the same shape."""
+
+        if self.shape != other.shape:
+            r1, c1 = self.shape
+            r2, c2 = other.shape
+
+            raise ValueError(f"cannot add {r1}x{c1} and {r2}x{c2}.")
+
+        rows, columns = self.shape
+
+        result = [
+            [self._rows[i][j] + other._rows[i][j] for j in range(columns)]
+            for i in range(rows)
+        ]
+
+        return Matrix(result)
+
+    def __sub__(self, other: Matrix) -> Matrix:
+        """Subtract two matrices of the same shape."""
+
+        if self.shape != other.shape:
+            r1, c1 = self.shape
+            r2, c2 = other.shape
+
+            raise ValueError(f"cannot subtract {r1}x{c1} and {r2}x{c2}.")
+
+        rows, columns = self.shape
+
+        result = [
+            [self._rows[i][j] - other._rows[i][j] for j in range(columns)]
+            for i in range(rows)
+        ]
+
+        return Matrix(result)
