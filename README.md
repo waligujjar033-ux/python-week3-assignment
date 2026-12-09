@@ -207,3 +207,44 @@ The generated data/big.log file is excluded from Git using .gitignore.
 - Ruff: Passed.
 - Black: Passed.
 - Mypy strict: Passed.
+
+## T6 - Decorators and Context Managers Toolkit
+
+A reusable Python toolkit demonstrating decorators,
+closures, context managers, caching and runtime type validation.
+
+### Features
+
+- Timer decorator for measuring execution time.
+- Retry decorator with configurable attempts and delay.
+- Function call and exception logging.
+- Stateful call-counting decorator.
+- Rate limiting with a custom RateLimitError.
+- Runtime argument type validation.
+- Timer context manager.
+- Atomic file writing with automatic cleanup.
+- Fibonacci caching using lru_cache.
+- Multiple file handling using ExitStack.
+- Exception suppression using contextlib.suppress.
+
+### Run the Demo
+
+    python t6_demo.py
+
+### Run Automated Tests
+
+    python t6_demo.py --test
+
+### Test Results
+
+- Automated assert tests: Passed
+- Ruff: Passed
+- Black: Passed
+- Mypy strict: Passed
+- Assignment sample output: Matched
+
+### Concepts Practiced
+
+Decorators, closures, functools.wraps, lru_cache,
+context managers, custom exceptions, logging,
+type hints and file handling.
