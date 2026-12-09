@@ -111,3 +111,36 @@ class Matrix:
     def __rmul__(self, other: int | float) -> Matrix:
         """Support scalar multiplication from the left."""
         return self * other
+
+    def __getitem__(
+        self, index: int | tuple[int, int]
+    ) -> list[int | float] | int | float:
+        """Return a matrix row or an individual value."""
+
+        if isinstance(index, tuple):
+            row, column = index
+            return self._rows[row][column]
+
+        return self._rows[index].copy()
+
+    def transpose(self) -> Matrix:
+        """Return a matrix with rows and columns exchanged."""
+
+        rows, columns = self.shape
+
+        result = [[self._rows[i][j] for i in range(rows)] for j in range(columns)]
+
+        return Matrix(result)
+
+    @classmethod
+    def identity(cls, n: int) -> Matrix:
+        """Create an identity matrix of size n."""
+
+        if n <= 0:
+            raise ValueError("Size must be greater than zero.")
+
+        result: list[list[int | float]] = [
+            [1 if i == j else 0 for j in range(n)] for i in range(n)
+        ]
+
+        return cls(result)
