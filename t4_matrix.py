@@ -144,3 +144,57 @@ class Matrix:
         ]
 
         return cls(result)
+
+
+def demo() -> None:
+    """Demonstrate matrix operations."""
+
+    a = Matrix([[1, 2], [3, 4]])
+    b = Matrix([[5, 6], [7, 8]])
+    c = Matrix([[1, 2, 3], [4, 5, 6]])
+    d = Matrix([[7, 8], [9, 10], [11, 12]])
+
+    print("A+B=")
+    print(a + b)
+
+    print("A*B=")
+    print(a * b)
+
+    print("3*A=")
+    print(3 * a)
+
+    print("C*D=")
+    print(c * d)
+
+    row = a[1]
+    assert isinstance(row, list)
+
+    print(f"A[1][0] = {row[0]}, " f"A[1, 0] = {a[1, 0]}, " f"C.shape = {c.shape}")
+
+    print(f"A == Matrix([[1, 2], [3, 4]]): " f"{a == Matrix([[1, 2], [3, 4]])}")
+
+    print(f"A * identity(2) == A: {a * Matrix.identity(2) == a}")
+
+    try:
+        a + c
+    except ValueError as error:
+        print(f"Error: {error}")
+
+    try:
+        c * a
+    except ValueError as error:
+        print(f"Error: {error}")
+
+    try:
+        Matrix([[1, 2], [3]])
+    except ValueError as error:
+        print(f"Error: {error}")
+
+
+def main() -> None:
+    """Run the matrix demonstration."""
+    demo()
+
+
+if __name__ == "__main__":
+    main()
