@@ -4,6 +4,7 @@ import logging
 from collections import deque
 from collections.abc import Callable
 from datetime import date, timedelta
+from .fines import fine_policy_for
 
 from .errors import (
     BookNotFoundError,
@@ -266,3 +267,55 @@ class Library:
         )
 
         return loan
+
+    def return_book(self, loan_id: str) -> int:
+        """Return a borrowed book and calculate its fine."""
+
+        loan = self.get_loan(loan_id)
+
+        if not loan.is_active:
+            raise LibraryError(f"Loan {loan.loan_id} has already been returned.")
+
+        member = self.get_member(loan.member_id)
+        book = self.get_book(loan.book_id)
+
+        today = self.today
+
+        if today < loan.borrowed_date:
+            raise LibraryError("Return date cannot be before borrowed date.")
+
+        days_late = loan.days_late(today)
+
+        policy = fine_policy_for(member.membership)
+
+        fine = policy.fine_for(days_late)
+
+        previous_fines = member.fines_owed
+
+        loan.returned_date = today
+        member.fines_owed += fine
+
+        try:
+            self._save()
+
+        except LibraryError:
+            loan.returned_date = None
+            member.fines_owed = previous_fines
+            raise
+
+        self._logger.info(
+            "Return: %s returned %s (%s)",
+            member.name,
+            book.title,
+            loan.loan_id,
+        )
+
+        if fine > 0:
+            self._logger.info(
+                "Fine: %s charged Rs %d for %d overdue days",
+                member.name,
+                fine,
+                days_late,
+            )
+
+        return fine
