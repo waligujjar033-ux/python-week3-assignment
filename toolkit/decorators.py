@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import inspect
 import logging
 import math
 import time
 from collections.abc import Callable
 from functools import wraps
-from typing import Generic, TypeVar
+from types import UnionType
+from typing import Generic, TypeVar, Union, get_args, get_origin, get_type_hints
 
 T = TypeVar("T")
 
@@ -208,3 +210,76 @@ def rate_limit(
         return wrapper
 
     return decorator
+
+
+def _matches_type(value: object, hint: object) -> bool:
+    """Check whether a value matches a supported type hint."""
+
+    origin = get_origin(hint)
+
+    if origin in (Union, UnionType):
+        return any(_matches_type(value, option) for option in get_args(hint))
+
+    if hint is type(None):
+        return value is None
+
+    if hint is int:
+        return type(value) is int
+
+    if hint is bool:
+        return type(value) is bool
+
+    if hint is float:
+        return type(value) is float
+
+    if hint is str:
+        return isinstance(value, str)
+
+    if hint is list or origin is list:
+        return isinstance(value, list)
+
+    if hint is dict or origin is dict:
+        return isinstance(value, dict)
+
+    return True
+
+
+def validate_types(
+    func: Callable[..., T],
+) -> Callable[..., T]:
+    """Validate function arguments against their type hints."""
+
+    hints = get_type_hints(func)
+    signature = inspect.signature(func)
+
+    @wraps(func)
+    def wrapper(*args: object, **kwargs: object) -> T:
+        """Validate arguments before executing the function."""
+
+        bound = signature.bind(*args, **kwargs)
+        bound.apply_defaults()
+
+        for name, value in bound.arguments.items():
+
+            if name not in hints:
+                continue
+
+            hint = hints[name]
+
+            if not _matches_type(value, hint):
+
+                expected = getattr(
+                    hint,
+                    "__name__",
+                    str(hint),
+                )
+
+                raise TypeError(
+                    f"{func.__name__}() argument '{name}' "
+                    f"must be {expected}, "
+                    f"got {type(value).__name__}."
+                )
+
+        return func(*args, **kwargs)
+
+    return wrapper
