@@ -180,3 +180,60 @@ def analyze(records: Iterable[LogRecord]) -> LogReport:
         errors=errors,
         hourly=hourly,
     )
+
+
+def print_report(
+    report: LogReport,
+    lines_read: int,
+    bad_lines: list[int],
+) -> None:
+    """Display the log analysis report."""
+
+    malformed = len(bad_lines)
+
+    summary = (
+        f"Read {lines_read:,} lines: "
+        f"{report.total_records:,} records, "
+        f"{malformed:,} malformed"
+    )
+
+    if malformed == 1:
+        summary += f" (line {bad_lines[0]})"
+
+    elif 1 < malformed <= 10:
+        numbers = ", ".join(str(number) for number in bad_lines)
+        summary += f" (lines {numbers})"
+
+    print(summary)
+
+    print(
+        f"Levels: INFO {report.levels['INFO']}, "
+        f"WARNING {report.levels['WARNING']}, "
+        f"ERROR {report.levels['ERROR']}"
+    )
+
+    print()
+    print("Hour Entries Errors")
+
+    for hour, entries, errors in report.hourly:
+        bar = "#" * errors
+        print(f"{hour}  {entries:<5} {errors} {bar}".rstrip())
+
+    print()
+    print("Top errors")
+
+    ranked_errors = sorted(
+        report.errors.items(),
+        key=lambda item: (-item[1], item[0]),
+    )
+
+    for index, (message, count) in enumerate(ranked_errors, start=1):
+        print(f" {index}. {message} ({count})")
+
+    print()
+
+    if report.modules:
+        module, count = report.modules.most_common(1)[0]
+        print(f"Busiest module: {module} ({count} entries)")
+    else:
+        print("Busiest module: None")
