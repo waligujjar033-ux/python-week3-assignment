@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import argparse
+import tracemalloc
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
@@ -237,3 +239,92 @@ def print_report(
         print(f"Busiest module: {module} ({count} entries)")
     else:
         print("Busiest module: None")
+
+
+def parse_time(value: str) -> time:
+    """Convert HH:MM input into a time object."""
+
+    try:
+        return datetime.strptime(value, "%H:%M").time()
+
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("Time must be in HH:MM format.") from exc
+
+
+def main() -> int:
+    """Run the streaming log analyzer."""
+
+    parser = argparse.ArgumentParser(description="Streaming log analyzer")
+
+    parser.add_argument("path", type=Path)
+
+    parser.add_argument(
+        "--from",
+        dest="start",
+        type=parse_time,
+        default=time.min,
+    )
+
+    parser.add_argument(
+        "--to",
+        dest="end",
+        type=parse_time,
+        default=time.max,
+    )
+
+    parser.add_argument(
+        "--memory",
+        action="store_true",
+    )
+
+    args = parser.parse_args()
+
+    if args.start > args.end:
+        print("Error: start time cannot be after end time.")
+        return 1
+
+    bad_lines: list[int] = []
+
+    if args.memory:
+        tracemalloc.start()
+
+    try:
+        with LogReader(args.path) as reader:
+            records = parse(reader, bad_lines)
+
+            filtered = between(
+                records,
+                args.start,
+                args.end,
+            )
+
+            report = analyze(filtered)
+
+            print_report(
+                report,
+                reader.line_number,
+                bad_lines,
+            )
+
+        if args.memory:
+            _, peak = tracemalloc.get_traced_memory()
+
+            print(f"\nPeak memory: " f"{peak / (1024 * 1024):.2f} MB " f"(limit 10 MB)")
+
+        return 0
+
+    except FileNotFoundError:
+        print(f"Error: file not found: {args.path}")
+        return 1
+
+    except (OSError, UnicodeError) as exc:
+        print(f"Error: {exc}")
+        return 1
+
+    finally:
+        if args.memory:
+            tracemalloc.stop()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
