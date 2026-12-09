@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import argparse
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import FrozenInstanceError, dataclass
 
 
 def format_duration(seconds: int) -> str:
@@ -175,3 +176,84 @@ class Playlist:
             f"{self.name}: {len(self)} tracks, "
             f"{format_duration(self.total_duration)}"
         )
+
+
+def demo() -> None:
+    """Demonstrate playlist features."""
+
+    song1 = Song("Noor Band", "City Lights", 214)
+    song2 = Song("The Hollow Bells", "Monsoon Road", 247)
+    song3 = Song("Aria Khan", "Paper Boats", 189)
+    song4 = Song("Noor Band", "Late Train", 265)
+    song5 = Song("Saif & Mehr", "Chai at Midnight", 232)
+
+    podcast = Podcast("Code Chai", 42, "Decorators explained", 1830)
+
+    road_trip = Playlist("Road Trip", [song1, song2, song3])
+
+    late_night = Playlist("Late Night", [song4, song2, song5])
+
+    print(road_trip)
+
+    for number, track in enumerate(road_trip, start=1):
+        print(f" {number}. {track}")
+
+    print(late_night)
+    print()
+
+    merged = road_trip + late_night
+
+    print(merged)
+
+    merged.add(podcast)
+
+    print(
+        f"After adding a podcast: {len(merged)} tracks, "
+        f"{format_duration(merged.total_duration)}"
+    )
+
+    print(f"First: {merged[0]}")
+    print(f"Last: {merged[-1]}")
+    print(f"Slice [1:3]: {merged[1:3]!r}")
+    print(f"'Late Train' in merged: {'Late Train' in merged}")
+
+    road_trip_copy = Playlist("Road Trip copy", [song1, song2, song3])
+
+    print(f"Road Trip == Road Trip copy: " f"{road_trip == road_trip_copy}")
+
+    print()
+    print("Songs sorted (artist, then title):")
+
+    songs = [song1, song2, song3, song4, song5]
+
+    for song in sorted(songs):
+        print(f" {song}")
+
+    print()
+
+    try:
+        Track()  # type: ignore[abstract]
+    except TypeError:
+        print("Error: Track is abstract and cannot be created.")
+
+    try:
+        song1.seconds = 300  # type: ignore[misc]
+    except FrozenInstanceError as error:
+        print(f"Error: {error}")
+
+    try:
+        road_trip.add(song2)
+    except ValueError as error:
+        print(f"Error: {error}")
+
+
+def main() -> None:
+    """Run the playlist demonstration."""
+    parser = argparse.ArgumentParser(description="Playlist System")
+    parser.parse_args()
+
+    demo()
+
+
+if __name__ == "__main__":
+    main()
