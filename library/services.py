@@ -329,11 +329,9 @@ class Library:
         if reserved_member is not None:
             waiting_member = self.get_member(reserved_member)
 
-            self._logger.info(
-                "Reservation: %s reserved for %s",
-                book.title,
-                waiting_member.name,
-            )
+            message = f"{book.title} is now reserved for " f"{waiting_member.name}."
+
+            self._notify(message)
 
         return fine
 
@@ -404,3 +402,21 @@ class Library:
         self._holds.setdefault(book_id, []).append(member_id)
 
         return member_id
+
+    def subscribe(
+        self,
+        callback: Callable[[str], None],
+    ) -> None:
+        """Register a notification subscriber."""
+
+        if callback not in self._subscribers:
+            self._subscribers.append(callback)
+
+    def _notify(self, message: str) -> None:
+        """Send a notification to all registered subscribers."""
+
+        for callback in self._subscribers:
+            try:
+                callback(message)
+            except Exception:
+                self._logger.exception("Notification subscriber failed.")
