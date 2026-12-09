@@ -269,7 +269,7 @@ class Library:
         return loan
 
     def return_book(self, loan_id: str) -> int:
-        """Return a borrowed book and calculate its fine."""
+        """Return a book, calculate its fine and reserve copies."""
 
         loan = self.get_loan(loan_id)
 
@@ -295,12 +295,20 @@ class Library:
         loan.returned_date = today
         member.fines_owed += fine
 
+        reserved_member = self._reserve_next(book.book_id)
+
         try:
             self._save()
 
         except LibraryError:
             loan.returned_date = None
             member.fines_owed = previous_fines
+
+            if reserved_member is not None:
+                self._holds[book.book_id].remove(reserved_member)
+
+                self._waiting_lists[book.book_id].appendleft(reserved_member)
+
             raise
 
         self._logger.info(
@@ -318,4 +326,81 @@ class Library:
                 days_late,
             )
 
+        if reserved_member is not None:
+            waiting_member = self.get_member(reserved_member)
+
+            self._logger.info(
+                "Reservation: %s reserved for %s",
+                book.title,
+                waiting_member.name,
+            )
+
         return fine
+
+    def join_waiting_list(
+        self,
+        member_id: str,
+        book_id: str,
+    ) -> int:
+        """Add a member to a book's waiting list."""
+
+        member = self.get_member(member_id)
+        book = self.get_book(book_id)
+
+        held_members = self._holds.get(book.book_id, [])
+
+        if member.member_id in held_members:
+            raise LibraryError("A copy is already reserved for this member.")
+
+        if self.available_copies(book.book_id) > 0:
+            raise LibraryError(f"{book.title} is available for borrowing.")
+
+        queue = self._waiting_lists.setdefault(book.book_id, deque())
+
+        if member.member_id in queue:
+            raise LibraryError("Member is already on the waiting list.")
+
+        queue.append(member.member_id)
+
+        try:
+            self._save()
+
+        except LibraryError:
+            queue.pop()
+            raise
+
+        self._logger.info(
+            "Waiting list: %s joined the queue for %s",
+            member.name,
+            book.title,
+        )
+
+        return len(queue)
+
+    def waiting_list(self, book_id: str) -> list[str]:
+        """Return the waiting members for a book."""
+
+        book = self.get_book(book_id)
+
+        return list(self._waiting_lists.get(book.book_id, deque()))
+
+    def held_members(self, book_id: str) -> list[str]:
+        """Return members with reserved copies."""
+
+        book = self.get_book(book_id)
+
+        return list(self._holds.get(book.book_id, []))
+
+    def _reserve_next(self, book_id: str) -> str | None:
+        """Reserve a returned copy for the next waiting member."""
+
+        queue = self._waiting_lists.get(book_id)
+
+        if not queue:
+            return None
+
+        member_id = queue.popleft()
+
+        self._holds.setdefault(book_id, []).append(member_id)
+
+        return member_id
