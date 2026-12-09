@@ -5,7 +5,8 @@ from types import TracebackType
 from typing import TextIO
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, time
+from itertools import dropwhile, takewhile
 
 
 class LogReader:
@@ -109,3 +110,21 @@ def parse(
 
         except ValueError:
             bad_lines.append(line_number)
+
+
+def between(
+    records: Iterable[LogRecord],
+    start: time,
+    end: time,
+) -> Iterator[LogRecord]:
+    """Yield records within the selected time range."""
+
+    filtered = dropwhile(
+        lambda record: record.time.time() < start,
+        records,
+    )
+
+    return takewhile(
+        lambda record: record.time.time() <= end,
+        filtered,
+    )
