@@ -247,12 +247,110 @@ def demo() -> None:
         print(f"Error: {error}")
 
 
-def main() -> None:
-    """Run the playlist demonstration."""
-    parser = argparse.ArgumentParser(description="Playlist System")
-    parser.parse_args()
+def run_tests() -> None:
+    """Test playlist functionality using assertions."""
 
-    demo()
+    song1 = Song("Noor Band", "City Lights", 214)
+    song2 = Song("The Hollow Bells", "Monsoon Road", 247)
+    song3 = Song("Aria Khan", "Paper Boats", 189)
+
+    podcast = Podcast("Code Chai", 42, "Decorators explained", 1830)
+
+    p1 = Playlist("Road Trip", [song1, song2])
+    p2 = Playlist("Late Night", [song2, song3])
+
+    # Test 1: Playlist length
+    assert len(p1) == 2
+
+    # Test 2: Positive indexing
+    assert p1[0] == song1
+
+    # Test 3: Negative indexing
+    assert p1[-1] == song2
+
+    # Test 4: Total duration
+    assert p1.total_duration == 461
+
+    # Test 5: Track membership
+    assert song1 in p1
+
+    # Test 6: Title membership
+    assert "City Lights" in p1
+
+    # Test 7: Missing track
+    assert song3 not in p1
+
+    # Test 8: Iteration
+    assert list(p1) == [song1, song2]
+
+    # Test 9: Playlist equality
+    assert p1 == Playlist("Copy", [song1, song2])
+
+    # Test 10: Playlist order
+    assert p1 != Playlist("Reverse", [song2, song1])
+
+    # Test 11: Merge without duplicates
+    merged = p1 + p2
+    assert len(merged) == 3
+
+    # Test 12: Merged playlist name
+    assert merged.name == "Road Trip + Late Night"
+
+    # Test 13: Playlist slicing
+    assert merged[0:2] == p1
+
+    # Test 14: Song sorting
+    assert sorted([song1, song2, song3]) == [song3, song1, song2]
+
+    # Test 15: Podcast addition
+    merged.add(podcast)
+    assert len(merged) == 4
+
+    # Test 16: Duration formatting
+    assert format_duration(214) == "3:34"
+
+    # Test 17: Hour formatting
+    assert format_duration(3661) == "1:01:01"
+
+    # Test 18: Podcast label
+    assert podcast.label() == ("Code Chai #42: Decorators explained")
+
+    # Test 19: Duplicate rejection
+    try:
+        p1.add(song1)
+    except ValueError:
+        pass
+    else:
+        assert False, "Duplicate track was accepted."
+
+    # Test 20: Invalid duration
+    try:
+        Song("Artist", "Invalid Song", 0)
+    except ValueError:
+        pass
+    else:
+        assert False, "Invalid duration was accepted."
+
+    print("All tests passed.")
+
+
+def main() -> None:
+    """Run the playlist demonstration or tests."""
+
+    parser = argparse.ArgumentParser(description="Playlist System")
+
+    parser.add_argument(
+        "--test",
+        action="store_true",
+        help="Run assertion tests",
+    )
+
+    args = parser.parse_args()
+
+    if args.test:
+        run_tests()
+    else:
+        demo()
 
 
 if __name__ == "__main__":
