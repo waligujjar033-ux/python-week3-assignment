@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections.abc import Callable
 from functools import wraps
@@ -147,3 +148,63 @@ class count_calls(Generic[T]):
         self._calls += 1
 
         return self._func(*args, **kwargs)
+
+
+class RateLimitError(Exception):
+    """Represent a function rate limit violation."""
+
+    def __init__(
+        self,
+        message: str,
+        retry_after: int,
+    ) -> None:
+        """Initialize the rate limit error."""
+
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def rate_limit(
+    calls: int,
+    per: float,
+    *,
+    clock: Callable[[], float] = time.monotonic,
+) -> Callable[[Callable[..., T]], Callable[..., T]]:
+    """Limit function calls within a given time period."""
+
+    if calls < 1:
+        raise ValueError("calls must be at least 1.")
+
+    if per <= 0:
+        raise ValueError("per must be greater than zero.")
+
+    def decorator(func: Callable[..., T]) -> Callable[..., T]:
+        """Add rate limiting to a function."""
+
+        timestamps: list[float] = []
+
+        @wraps(func)
+        def wrapper(*args: object, **kwargs: object) -> T:
+            """Execute the function within its rate limit."""
+
+            now = clock()
+
+            while timestamps and now - timestamps[0] >= per:
+                timestamps.pop(0)
+
+            if len(timestamps) >= calls:
+                retry_after = math.ceil(per - (now - timestamps[0]))
+
+                raise RateLimitError(
+                    f"{func.__name__} allows {calls} calls "
+                    f"per {per:g}s; retry in {retry_after}s.",
+                    retry_after,
+                )
+
+            timestamps.append(now)
+
+            return func(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
