@@ -2,13 +2,14 @@
 
 import json
 import logging
+from datetime import date
 from pathlib import Path
 from typing import Protocol, TypedDict, cast
 
 from toolkit.context import atomic_write
 
 from .errors import StorageError
-from .models import Membership
+from .models import Book, Member, Loan, Membership
 from copy import deepcopy
 
 
@@ -170,6 +171,112 @@ def starter_data() -> LibraryState:
     }
 
 
+def validate_state(state: LibraryState) -> None:
+    """Validate nested library records and their references."""
+
+    book_ids: set[str] = set()
+    member_ids: set[str] = set()
+    loan_ids: set[str] = set()
+
+    for book_item in state["books"]:
+        if not isinstance(book_item, dict):
+            raise ValueError("Invalid book record.")
+
+        if not isinstance(book_item["book_id"], str):
+            raise ValueError("Invalid book ID.")
+
+        if not isinstance(book_item["title"], str):
+            raise ValueError("Invalid book title.")
+
+        if not isinstance(book_item["author"], str):
+            raise ValueError("Invalid book author.")
+
+        if type(book_item["copies"]) is not int:
+            raise ValueError("Invalid book copies.")
+
+        book = Book(**book_item)
+
+        if book.book_id in book_ids:
+            raise ValueError("Duplicate book ID.")
+
+        book_ids.add(book.book_id)
+
+    for member_item in state["members"]:
+        if not isinstance(member_item, dict):
+            raise ValueError("Invalid member record.")
+
+        if not isinstance(member_item["member_id"], str):
+            raise ValueError("Invalid member ID.")
+
+        if not isinstance(member_item["name"], str):
+            raise ValueError("Invalid member name.")
+
+        if type(member_item["fines_owed"]) is not int:
+            raise ValueError("Invalid member fines.")
+
+        member = Member(**member_item)
+
+        if member.member_id in member_ids:
+            raise ValueError("Duplicate member ID.")
+
+        member_ids.add(member.member_id)
+
+    for loan_item in state["loans"]:
+        if not isinstance(loan_item, dict):
+            raise ValueError("Invalid loan record.")
+
+        if not isinstance(loan_item["loan_id"], str):
+            raise ValueError("Invalid loan ID.")
+
+        if not isinstance(loan_item["book_id"], str):
+            raise ValueError("Invalid book ID.")
+
+        if not isinstance(loan_item["member_id"], str):
+            raise ValueError("Invalid member ID.")
+
+        returned = loan_item["returned_date"]
+
+        loan = Loan(
+            loan_id=loan_item["loan_id"],
+            member_id=loan_item["member_id"],
+            book_id=loan_item["book_id"],
+            borrowed_date=date.fromisoformat(loan_item["borrowed_date"]),
+            due_date=date.fromisoformat(loan_item["due_date"]),
+            returned_date=(
+                date.fromisoformat(returned) if returned is not None else None
+            ),
+        )
+
+        if loan.loan_id in loan_ids:
+            raise ValueError("Duplicate loan ID.")
+
+        if loan.book_id not in book_ids:
+            raise ValueError("Unknown book in loan.")
+
+        if loan.member_id not in member_ids:
+            raise ValueError("Unknown member in loan.")
+
+        loan_ids.add(loan.loan_id)
+
+    for records in (state["waiting_lists"], state["holds"]):
+        for book_id, members in records.items():
+            if book_id not in book_ids:
+                raise ValueError("Unknown book in waiting list or hold.")
+
+            if not isinstance(members, list):
+                raise ValueError("Invalid waiting list or hold.")
+
+            for member_id in members:
+                if not isinstance(member_id, str):
+                    raise ValueError("Invalid member ID.")
+
+                if member_id not in member_ids:
+                    raise ValueError("Unknown member.")
+
+            if len(members) != len(set(members)):
+                raise ValueError("Duplicate member in waiting list or hold.")
+
+
 class JsonStorage:
     """Store library data in a JSON file."""
 
@@ -219,9 +326,12 @@ class JsonStorage:
                 if not isinstance(data[key], expected_type):
                     raise ValueError(f"Invalid data for {key}")
 
-            return cast(LibraryState, data)
+            state = cast(LibraryState, data)
+            validate_state(state)
 
-        except (ValueError, UnicodeError):
+            return state
+
+        except (ValueError, UnicodeError, TypeError, KeyError):
             return self._recover()
 
         except OSError as exc:
