@@ -160,3 +160,50 @@ python t4_matrix.py --test
 
 Both systems passed their assertion tests, Ruff linting,
 Black formatting, and Mypy strict type checking.
+
+## T5 — Streaming Log Analyzer
+
+A memory-efficient log analyzer that processes log files using iterators and generators without loading the entire file into memory.
+
+### Features
+
+- Custom LogReader iterator and context manager.
+- Frozen LogRecord dataclass.
+- Lazy generator-based parsing.
+- Malformed line detection.
+- Time filtering using itertools.dropwhile and itertools.takewhile.
+- Hourly analysis using itertools.groupby.
+- Error ranking using collections.Counter.
+- Single-pass report generation.
+- Missing file and invalid input handling.
+- Memory profiling using tracemalloc.
+
+### Run Commands
+
+```bash
+python t5_logs.py data/app.log
+python t5_logs.py data/app.log --from 10:00 --to 11:59
+python make_log.py --lines 1000000 --seed 7
+python t5_logs.py data/big.log --memory
+```
+
+### Memory Test Results
+
+| Metric | Result |
+|---|---|
+| Generated dataset | 1,000,000 lines |
+| Maximum allowed peak memory | 10 MB |
+| Actual peak memory | 2.17 MB |
+| Result | PASS |
+
+The analyzer processes records lazily instead of storing all log records in memory.
+
+The filtered report stops reading at line 14, demonstrating lazy processing.
+
+The generated data/big.log file is excluded from Git using .gitignore.
+
+### Quality Checks
+
+- Ruff: Passed.
+- Black: Passed.
+- Mypy strict: Passed.
