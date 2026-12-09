@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 
@@ -77,3 +80,98 @@ class Podcast(Track):
     def __str__(self) -> str:
         """Return a readable podcast description."""
         return f"{self.label()} " f"({format_duration(self.seconds)})"
+
+
+class Playlist:
+    """Manage an ordered collection of tracks."""
+
+    def __init__(
+        self,
+        name: str,
+        tracks: list[Track] | None = None,
+    ) -> None:
+        """Initialize a playlist."""
+        self.name = name
+        self._tracks: list[Track] = []
+
+        if tracks is not None:
+            for track in tracks:
+                self.add(track)
+
+    def add(self, track: Track) -> None:
+        """Add a track and reject duplicates."""
+        if track in self._tracks:
+            title = track.label()
+
+            if isinstance(track, Song):
+                title = track.title
+
+            raise ValueError(f"'{title}' is already in {self.name}.")
+
+        self._tracks.append(track)
+
+    @property
+    def total_duration(self) -> int:
+        """Return the total duration in seconds."""
+        return sum(track.duration() for track in self._tracks)
+
+    def __len__(self) -> int:
+        """Return the number of tracks."""
+        return len(self._tracks)
+
+    def __getitem__(self, index: int | slice) -> Track | Playlist:
+        """Return a track or a sliced playlist."""
+        if isinstance(index, slice):
+            return Playlist(self.name, self._tracks[index])
+
+        return self._tracks[index]
+
+    def __iter__(self) -> Iterator[Track]:
+        """Iterate over playlist tracks."""
+        return iter(self._tracks)
+
+    def __contains__(self, item: object) -> bool:
+        """Search for a track or its title."""
+        if isinstance(item, str):
+            for track in self._tracks:
+                if isinstance(track, (Song, Podcast)):
+                    if track.title == item:
+                        return True
+
+                if track.label() == item:
+                    return True
+
+            return False
+
+        return item in self._tracks
+
+    def __eq__(self, other: object) -> bool:
+        """Compare playlists by tracks and order."""
+        if not isinstance(other, Playlist):
+            return NotImplemented
+
+        return self._tracks == other._tracks
+
+    def __add__(self, other: "Playlist") -> "Playlist":
+        """Merge playlists without duplicate tracks."""
+        merged = Playlist(
+            f"{self.name} + {other.name}",
+            self._tracks,
+        )
+
+        for track in other:
+            if track not in merged:
+                merged.add(track)
+
+        return merged
+
+    def __repr__(self) -> str:
+        """Return the playlist representation."""
+        return f"Playlist({self.name!r}, " f"{len(self)} tracks)"
+
+    def __str__(self) -> str:
+        """Return a readable playlist summary."""
+        return (
+            f"{self.name}: {len(self)} tracks, "
+            f"{format_duration(self.total_duration)}"
+        )
