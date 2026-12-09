@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from pathlib import Path
-from types import TracebackType
-from typing import TextIO
+from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import datetime, time
-from itertools import dropwhile, takewhile
+from itertools import dropwhile, groupby, takewhile
+from pathlib import Path
+from types import TracebackType
+from typing import TextIO
 
 
 class LogReader:
@@ -127,4 +128,55 @@ def between(
     return takewhile(
         lambda record: record.time.time() <= end,
         filtered,
+    )
+
+
+@dataclass
+class LogReport:
+    """Store the results of log analysis."""
+
+    total_records: int
+    levels: Counter[str]
+    modules: Counter[str]
+    errors: Counter[str]
+    hourly: list[tuple[str, int, int]]
+
+
+def analyze(records: Iterable[LogRecord]) -> LogReport:
+    """Analyze log records in a single pass."""
+
+    total_records = 0
+
+    levels: Counter[str] = Counter()
+    modules: Counter[str] = Counter()
+    errors: Counter[str] = Counter()
+
+    hourly: list[tuple[str, int, int]] = []
+
+    for hour, group in groupby(
+        records,
+        key=lambda record: record.time.strftime("%H:00"),
+    ):
+        entries = 0
+        error_count = 0
+
+        for record in group:
+            total_records += 1
+            entries += 1
+
+            levels[record.level] += 1
+            modules[record.module] += 1
+
+            if record.level == "ERROR":
+                error_count += 1
+                errors[record.message] += 1
+
+        hourly.append((hour, entries, error_count))
+
+    return LogReport(
+        total_records=total_records,
+        levels=levels,
+        modules=modules,
+        errors=errors,
+        hourly=hourly,
     )
