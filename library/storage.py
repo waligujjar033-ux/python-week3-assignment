@@ -1,7 +1,13 @@
 """Storage interfaces and data structures for the library."""
 
-from typing import Protocol, TypedDict
+import json
+import logging
+from pathlib import Path
+from typing import Protocol, TypedDict, cast
 
+from toolkit.context import atomic_write
+
+from .errors import StorageError
 from .models import Membership
 
 
@@ -161,3 +167,102 @@ def starter_data() -> LibraryState:
         "waiting_lists": {},
         "holds": {},
     }
+
+
+class JsonStorage:
+    """Store library data in a JSON file."""
+
+    def __init__(
+        self,
+        path: Path = Path("library.json"),
+    ) -> None:
+        """Initialize JSON storage."""
+
+        self._path = path
+        self._warning: str | None = None
+        self._logger = logging.getLogger(__name__)
+
+    @property
+    def warning(self) -> str | None:
+        """Return the most recent recovery warning."""
+
+        return self._warning
+
+    def load(self) -> LibraryState:
+        """Load library data or return starter data."""
+
+        self._warning = None
+
+        if not self._path.exists():
+            return starter_data()
+
+        try:
+            with self._path.open("r", encoding="utf-8") as file:
+                data = json.load(file)
+
+            if not isinstance(data, dict):
+                raise ValueError("Invalid library data.")
+
+            expected_types = {
+                "books": list,
+                "members": list,
+                "loans": list,
+                "waiting_lists": dict,
+                "holds": dict,
+            }
+
+            for key, expected_type in expected_types.items():
+                if key not in data:
+                    raise ValueError(f"Missing key: {key}")
+
+                if not isinstance(data[key], expected_type):
+                    raise ValueError(f"Invalid data for {key}")
+
+            return cast(LibraryState, data)
+
+        except (ValueError, UnicodeError):
+            return self._recover()
+
+        except OSError as exc:
+            self._logger.error("Failed to load library data: %s", exc)
+
+            raise StorageError("Could not load library data.") from exc
+
+    def _recover(self) -> LibraryState:
+        """Back up corrupt data and return starter data."""
+
+        backup = self._path.with_suffix(self._path.suffix + ".bak")
+
+        try:
+            self._path.replace(backup)
+
+        except OSError as exc:
+            self._logger.error("Failed to back up library data: %s", exc)
+
+            raise StorageError("Could not back up corrupt library data.") from exc
+
+        self._warning = (
+            f"Warning: Invalid JSON backed up to "
+            f"{backup.name}. Loading starter data."
+        )
+
+        self._logger.warning(self._warning)
+
+        return starter_data()
+
+    def save(self, state: LibraryState) -> None:
+        """Save the library state atomically."""
+
+        try:
+            with atomic_write(self._path) as file:
+                json.dump(
+                    state,
+                    file,
+                    indent=4,
+                    ensure_ascii=False,
+                )
+
+        except (OSError, ValueError, TypeError) as exc:
+            self._logger.error("Failed to save library data: %s", exc)
+
+            raise StorageError("Could not save library data.") from exc
