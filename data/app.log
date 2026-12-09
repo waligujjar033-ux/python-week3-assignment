@@ -1,0 +1,18 @@
+2026-11-26 09:02:11 INFO [auth] User ali logged in
+2026-11-26 09:05:47 ERROR [payments] Card declined
+2026-11-26 09:17:03 WARNING [cart] Item price changed
+2026-11-26 09:31:55 ERROR [payments] Gateway timeout
+2026-11-26 09:48:20 INFO [cart] Checkout started
+2026-11-26 10:03:12 INFO [auth] User sara logged in
+2026-11-26 10:15:xx ERROR [payments] Gateway timeout
+2026-11-26 10:22:41 WARNING [auth] Password attempt failed
+2026-11-26 10:40:09 INFO [payments] Payment received
+2026-11-26 11:05:33 ERROR [db] Connection lost
+2026-11-26 11:06:02 ERROR [db] Connection lost
+2026-11-26 11:06:45 INFO [db] Reconnected
+2026-11-26 11:30:18 WARNING [cart] Coupon expired
+2026-11-26 12:12:50 INFO [auth] User hassan logged in
+2026-11-26 12:14:07 [payments] Payment received
+2026-11-26 12:45:31 ERROR [payments] Gateway timeout
+2026-11-26 13:20:02 INFO [cart] Checkout started
+2026-11-26 13:58:44 WARNING [payments] Slow response
