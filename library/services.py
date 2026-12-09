@@ -420,3 +420,14 @@ class Library:
                 callback(message)
             except Exception:
                 self._logger.exception("Notification subscriber failed.")
+
+    def search(self, query: str) -> list[Book]:
+        """Search books by partial title or author."""
+
+        query = query.strip().lower()
+
+        return [
+            book
+            for book in self._books.values()
+            if query in book.title.lower() or query in book.author.lower()
+        ]
