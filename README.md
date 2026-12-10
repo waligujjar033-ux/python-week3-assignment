@@ -248,3 +248,168 @@ closures, context managers, caching and runtime type validation.
 Decorators, closures, functools.wraps, lru_cache,
 context managers, custom exceptions, logging,
 type hints and file handling.
+
+## T7 - Library Management System
+
+A command-line library management system demonstrating
+object-oriented programming, design patterns, data persistence,
+encapsulation, and error handling.
+
+### Features
+
+- Book listing and availability tracking.
+- Case-insensitive search by title or author.
+- Book borrowing with a 14-day loan period.
+- Maximum three active loans per member.
+- Borrowing restrictions for overdue members.
+- Book returns and automatic fine calculation.
+- Standard member fine: Rs 20 per overdue day.
+- Student member fine: Rs 10 per overdue day.
+- Maximum fine of Rs 1,000 per loan.
+- FIFO waiting lists using deque.
+- Automatic reservation of returned books.
+- Observer-based availability notifications.
+- Member information and overdue reports.
+- JSON persistence with atomic file writing.
+- Corrupt JSON backup and automatic recovery.
+- Nested JSON record validation.
+- Validated properties and protected attributes.
+- Rich tables for command-line output.
+- Timestamped operation logging.
+- Graceful exit using Ctrl+C.
+
+### Project Structure
+
+- library/models.py: Book, Member and Loan models.
+- library/errors.py: Custom exception classes.
+- library/fines.py: Fine calculation strategies.
+- library/storage.py: JSON and in-memory storage.
+- library/services.py: Library business logic.
+- library/cli.py: Command-line interface.
+- library/__main__.py: Application entry point.
+- library/__init__.py: Package documentation.
+
+### Run the Application
+
+Run using the current date:
+
+```bash
+python -m library
+```
+
+Run using a fixed date for reproducible testing:
+
+```bash
+python -m library --today 2026-11-27
+```
+
+### Design Patterns
+
+#### Strategy Pattern
+
+StandardFine and StudentFine implement different fine
+calculation strategies through the FinePolicy protocol.
+
+#### Observer Pattern
+
+The Library class supports notification subscribers.
+Subscribers receive notifications when a returned book
+is reserved for a waiting member.
+
+#### Dependency Injection
+
+The Library class receives a Storage implementation
+and a date provider through its constructor.
+
+JsonStorage provides persistent storage, while
+InMemoryStorage supports isolated testing.
+
+### Data Persistence
+
+Library records are saved automatically after successful
+changes using atomic file writing.
+
+Invalid JSON files are backed up to library.json.bak,
+and starter data is loaded automatically.
+
+Generated JSON files and application logs are excluded
+from version control.
+
+### UML Class Diagram
+
+![Class Diagram](docs/classes.png)
+
+### Testing Results
+
+| Test | Result |
+|---|---|
+| Assignment sample output | Passed |
+| JSON persistence | Passed |
+| Corrupt JSON recovery | Passed |
+| Additional business logic tests | 12 passed |
+| Nested JSON validation tests | 7 passed |
+| Model and integration tests | 10 passed |
+| Observer notifications | Passed |
+| Ruff | Passed |
+| Black | Passed |
+| Mypy strict | Passed |
+
+### Git Workflow
+
+The library management system was developed on the
+feature/library branch using separate commits for
+individual features, fixes and improvements.
+
+## Code Quality
+
+Run the following commands to verify the repository:
+
+```bash
+python -m ruff check .
+python -m black --check .
+python -m mypy --strict .
+pre-commit run --all-files
+```
+
+All quality checks passed across 25 Python source files.
+
+## Challenges and Learning Experience
+
+One of the most challenging parts was implementing
+the library management system because it required
+multiple classes and modules to work together.
+
+The project demonstrates how encapsulation, abstraction,
+design patterns, dependency injection, error handling,
+and type hints can be combined to build a maintainable
+Python application.
+
+The streaming log analyzer also demonstrates how
+iterators and generators can process large files
+while maintaining low memory usage.
+
+## T1 - Shopping Cart
+
+An object-oriented shopping cart system demonstrating
+encapsulation, properties, classes, input validation,
+discount calculation and checkout functionality.
+
+### Run the Application
+
+```bash
+python t1_cart.py
+```
+
+### UML Class Diagram
+
+![Class Diagram](docs/classes.png)
+
+
+A legacy banking module improved through debugging,
+exception handling, inheritance and encapsulation.
+
+### Run the Application
+
+```bash
+python t2_bugfix.py
+```
