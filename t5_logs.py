@@ -295,7 +295,7 @@ def main() -> int:
             filtered = between(
                 records,
                 args.start,
-                args.end,
+                args.end.replace(second=59, microsecond=999999),
             )
 
             report = analyze(filtered)
@@ -305,7 +305,6 @@ def main() -> int:
                 reader.line_number,
                 bad_lines,
             )
-
         if args.memory:
             _, peak = tracemalloc.get_traced_memory()
 
